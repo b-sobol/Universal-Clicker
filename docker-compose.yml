@@ -2,17 +2,20 @@ version: "3.8"
 
 services:
   auto-clicker:
-    image: auto-clicker:latest    # or registry/name if pushed
     build:
       context: .
     container_name: auto-clicker
     environment:
       - DISPLAY=:0
+    devices:
+      - "/dev/fb0:/dev/fb0"
+      - "/dev/dri:/dev/dri"
     volumes:
-      - /tmp/.X11-unix:/tmp/.X11-unix           # X11 socket
-      - /home/sobolb/.Xauthority:/root/.Xauthority  # host Xauthority -> container root
-      - ./presets:/app/presets                  # your presets
-      - ./static:/app/static                    # optional: screenshots
+      - /tmp/.X11-unix:/tmp/.X11-unix
+      - /home/sobolb/.Xauthority:/root/.Xauthority
+      - /dev/shm:/dev/shm
+      - ./presets:/app/presets
+      - ./static:/app/static
     ports:
       - "5000:5000"
     restart: unless-stopped
