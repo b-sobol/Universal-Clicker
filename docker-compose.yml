@@ -10,7 +10,7 @@ services:
       - DISPLAY=:0
     volumes:
       - /tmp/.X11-unix:/tmp/.X11-unix           # X11 socket
-      - /home/sobolb/.Xauthority:/root/.  # host Xauthority -> container root
+      - /home/sobolb/.Xauthority:/root/.Xauthority  # host Xauthority -> container root
       - ./presets:/app/presets                  # your presets
       - ./static:/app/static                    # optional: screenshots
     ports:
