@@ -2,6 +2,7 @@ import os
 import time
 import threading
 import json
+import random   # ← jitter
 
 import pyautogui
 from flask import Flask, render_template, request, url_for
@@ -23,19 +24,42 @@ os.makedirs(PRESETS_DIR, exist_ok=True)
 SCREENSHOT_FILE = os.path.join(STATIC_DIR, "screen.png")
 
 
-def clicker(positions, loop_delay):
+def clicker(positions, loop_delay, time_jitter, coord_jitter, screen_w, screen_h):
     """
     Background thread: performs clicks while `running` is True.
-    positions = list of (x, y, delay_for_this_marker)
+
+    positions = list of (x, y, base_delay)
+    time_jitter = max random +/- added to each delay (seconds)
+    coord_jitter = max random +/- added to each coord (pixels)
     """
     global running
 
     while running:
-        for x, y, delay in positions:
+        for x, y, base_delay in positions:
             if not running:
                 break
-            pyautogui.click(x, y)
+
+            # --- jitter coords ---
+            if coord_jitter > 0:
+                dx = random.uniform(-coord_jitter, coord_jitter)
+                dy = random.uniform(-coord_jitter, coord_jitter)
+            else:
+                dx = dy = 0.0
+
+            jx = int(min(max(x + dx, 0), screen_w - 1))
+            jy = int(min(max(y + dy, 0), screen_h - 1))
+
+            pyautogui.click(jx, jy)
+
+            # --- jitter delay ---
+            delay = base_delay
+            if time_jitter > 0:
+                delay += random.uniform(-time_jitter, time_jitter)
+            if delay < 0:
+                delay = 0.0
+
             time.sleep(delay)
+
         time.sleep(loop_delay)
 
 
@@ -51,15 +75,22 @@ def index():
 
     message = ""
     has_screenshot = os.path.exists(SCREENSHOT_FILE)
-    click_delay = "0.5"  # default delay used when creating new markers
+
+    # defaults
+    click_delay = "0.5"   # default per-marker delay if none set
     loop_delay = "2"
+    time_jitter = "0.05"  # default small jitter in seconds
+    coord_jitter = "2"    # default small jitter in pixels
     preset_name = ""
     initial_markers_json = "[]"
 
     if request.method == "POST":
         action = request.form.get("action")
+
         click_delay = request.form.get("click_delay", click_delay)
         loop_delay = request.form.get("loop_delay", loop_delay)
+        time_jitter = request.form.get("time_jitter", time_jitter)
+        coord_jitter = request.form.get("coord_jitter", coord_jitter)
         preset_name = request.form.get("preset_name", "")
         positions_json = request.form.get("positions_json", "[]")
 
@@ -82,6 +113,16 @@ def index():
                     message = "Invalid number for delays."
                     click_delay_f = 0.5
                     loop_delay_f = 2.0
+
+                try:
+                    time_jitter_f = max(0.0, float(time_jitter))
+                except ValueError:
+                    time_jitter_f = 0.0
+
+                try:
+                    coord_jitter_f = max(0.0, float(coord_jitter))
+                except ValueError:
+                    coord_jitter_f = 0.0
 
                 try:
                     markers = json.loads(positions_json)
@@ -116,7 +157,14 @@ def index():
                     running = True
                     clicker_thread = threading.Thread(
                         target=clicker,
-                        args=(positions, loop_delay_f),
+                        args=(
+                            positions,
+                            loop_delay_f,
+                            time_jitter_f,
+                            coord_jitter_f,
+                            screen_info["width"],
+                            screen_info["height"],
+                        ),
                         daemon=True,
                     )
                     clicker_thread.start()
@@ -207,6 +255,8 @@ def index():
         screenshot_url=screenshot_url,
         click_delay=click_delay,
         loop_delay=loop_delay,
+        time_jitter=time_jitter,
+        coord_jitter=coord_jitter,
         preset_name=preset_name,
         initial_markers_json=initial_markers_json,
     )

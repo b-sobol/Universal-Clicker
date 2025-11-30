@@ -11,12 +11,20 @@
         <button type="submit" name="action" value="capture">Capture Screen</button>
         <br><br>
 
-        <label>Delay between clicks (seconds):</label>
+        <label>Default delay between clicks (seconds):</label>
         <input type="number" step="0.01" name="click_delay" value="{{ click_delay }}">
         <br><br>
 
         <label>Delay between loops (seconds):</label>
         <input type="number" step="0.01" name="loop_delay" value="{{ loop_delay }}">
+        <br><br>
+
+        <label>Time jitter (± seconds per click):</label>
+        <input type="number" step="0.01" name="time_jitter" value="{{ time_jitter }}">
+        <br><br>
+
+        <label>Position jitter (± pixels per click):</label>
+        <input type="number" step="1" name="coord_jitter" value="{{ coord_jitter }}">
         <br><br>
 
         <label>Preset name:</label>
