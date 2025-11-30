@@ -1,0 +1,41 @@
+body { font-family: Arial, sans-serif; margin: 20px; }
+.controls { margin-bottom: 20px; }
+.status { margin-top: 10px; font-weight: bold; }
+.running { color: green; }
+.stopped { color: red; }
+
+#screenshot-container {
+    position: relative;
+    display: inline-block;
+    border: 1px solid #ccc;
+    margin-top: 10px;
+}
+#screen {
+    max-width: 100%;
+    display: block;
+}
+
+.marker {
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: rgba(255, 0, 0, 0.8);
+    transform: translate(-50%, -50%);
+    cursor: move;
+}
+
+#marker-panel {
+    margin-top: 15px;
+    max-width: 500px;
+}
+#marker-list {
+    list-style: none;
+    padding-left: 0;
+}
+#marker-list li {
+    margin-bottom: 4px;
+}
+#marker-list button {
+    margin-left: 4px;
+}

@@ -1,0 +1,17 @@
+version: "3.8"
+
+services:
+  auto-clicker:
+    image: auto-clicker:latest    # or registry/name if pushed
+    build:
+      context: .
+    container_name: auto-clicker
+    environment:
+      - DISPLAY=:0
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix   # give container access to host X
+      - ./presets:/app/presets          # persist presets
+      - ./static:/app/static            # optional: persist screenshots
+    ports:
+      - "5000:5000"
+    restart: unless-stopped
