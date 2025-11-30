@@ -17,12 +17,19 @@ body { font-family: Arial, sans-serif; margin: 20px; }
 
 .marker {
     position: absolute;
-    width: 16px;
-    height: 16px;
+    width: 22px;
+    height: 22px;
     border-radius: 50%;
-    background: rgba(255, 0, 0, 0.8);
+    background: rgba(255, 0, 0, 0.85);
+    color: white;
+    font-size: 14px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     transform: translate(-50%, -50%);
     cursor: move;
+    border: 2px solid white;
 }
 
 #marker-panel {

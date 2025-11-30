@@ -1,0 +1,67 @@
+<!doctype html>
+<html>
+<head>
+    <title>Screen Clicker with GUI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <h1>Screen Clicker with Visual Markers</h1>
+
+    <form method="post" class="controls">
+        <button type="submit" name="action" value="capture">Capture Screen</button>
+        <br><br>
+
+        <label>Delay between clicks (seconds):</label>
+        <input type="number" step="0.01" name="click_delay" value="{{ click_delay }}">
+        <br><br>
+
+        <label>Delay between loops (seconds):</label>
+        <input type="number" step="0.01" name="loop_delay" value="{{ loop_delay }}">
+        <br><br>
+
+        <label>Preset name:</label>
+        <input type="text" name="preset_name" value="{{ preset_name }}">
+        <button type="submit" name="action" value="save_preset">Save preset</button>
+        <button type="submit" name="action" value="load_preset">Load preset</button>
+        <br><br>
+
+        <button type="submit" name="action" value="start">Start</button>
+        <button type="submit" name="action" value="stop">Stop</button>
+
+        <!-- hidden field that JS will fill with JSON of markers -->
+        <input type="hidden" name="positions_json" id="positions_json">
+    </form>
+
+    <div class="status {% if running %}running{% else %}stopped{% endif %}">
+        Status: {% if running %}RUNNING{% else %}STOPPED{% endif %}
+    </div>
+
+    {% if message %}
+        <p>{{ message }}</p>
+    {% endif %}
+
+    {% if has_screenshot %}
+        <h2>Screenshot (click to add markers, drag to move)</h2>
+        <div id="screenshot-container">
+            <img id="screen" src="{{ screenshot_url }}">
+        </div>
+
+        <div id="marker-panel">
+            <h3>Markers (order = click order)</h3>
+            <ul id="marker-list"></ul>
+        </div>
+    {% else %}
+        <p>No screenshot yet. Click <b>Capture Screen</b> to take one.</p>
+    {% endif %}
+
+    <p><b>Tip:</b> Move mouse to the TOP-LEFT corner of your real screen to trigger PyAutoGUI failsafe and stop clicks.</p>
+
+    {% if has_screenshot %}
+        <script>
+            const INITIAL_MARKERS = {{ initial_markers_json|safe }};
+            const DEFAULT_DELAY = {{ click_delay|tojson }};
+        </script>
+        <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% endif %}
+</body>
+</html>

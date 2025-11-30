@@ -4,25 +4,33 @@
     const positionsInput = document.getElementById('positions_json');
     const markerList = document.getElementById('marker-list');
 
-    // INITIAL_MARKERS provided from template: [{rx, ry}, ...]
+    // INITIAL_MARKERS: [{rx, ry, delay?}, ...]
     let markers = INITIAL_MARKERS.map((m, idx) => ({
         id: idx,
         rx: m.rx,
-        ry: m.ry
+        ry: m.ry,
+        delay: (m.delay !== undefined) ? Number(m.delay) : Number(DEFAULT_DELAY)
     }));
     let markerIdCounter = markers.length;
 
     let draggingMarker = null;
 
     function updatePositionsInput() {
-        const payload = markers.map(m => ({ rx: m.rx, ry: m.ry }));
+        const payload = markers.map(m => ({
+            rx: m.rx,
+            ry: m.ry,
+            delay: m.delay
+        }));
         positionsInput.value = JSON.stringify(payload);
     }
 
-    function createMarkerElement(marker) {
+    function createMarkerElement(marker, index) {
         const div = document.createElement('div');
         div.className = 'marker';
         div.dataset.id = marker.id;
+
+        // marker number
+        div.textContent = index + 1;
 
         const rect = img.getBoundingClientRect();
         const x = marker.rx * rect.width;
@@ -41,17 +49,41 @@
     function redrawMarkers() {
         const oldMarkers = container.querySelectorAll('.marker');
         oldMarkers.forEach(m => m.remove());
-        markers.forEach(createMarkerElement);
+
+        markers.forEach((marker, index) => {
+            createMarkerElement(marker, index);
+        });
     }
 
     function redrawMarkerList() {
         markerList.innerHTML = '';
         markers.forEach((marker, index) => {
             const li = document.createElement('li');
+
             const label = document.createElement('span');
             label.textContent = 'Marker ' + (index + 1);
             li.appendChild(label);
 
+            // delay input
+            const delayInput = document.createElement('input');
+            delayInput.type = 'number';
+            delayInput.step = '0.01';
+            delayInput.style.marginLeft = '8px';
+            delayInput.style.width = '70px';
+            delayInput.value = marker.delay.toString();
+            delayInput.title = 'Delay after this click (seconds)';
+            delayInput.onchange = function () {
+                const val = parseFloat(delayInput.value);
+                marker.delay = isNaN(val) || val < 0 ? Number(DEFAULT_DELAY) : val;
+                updatePositionsInput();
+            };
+            li.appendChild(delayInput);
+
+            const delayLabel = document.createElement('span');
+            delayLabel.textContent = ' s';
+            li.appendChild(delayLabel);
+
+            // order controls
             const upBtn = document.createElement('button');
             upBtn.type = 'button';
             upBtn.textContent = '↑';
@@ -95,8 +127,9 @@
         });
     }
 
+    // Add marker on image click
     img.addEventListener('click', function (e) {
-        if (draggingMarker) return;
+        if (draggingMarker) return; // ignore if we were dragging
 
         const rect = img.getBoundingClientRect();
         const x = e.clientX - rect.left;
@@ -105,13 +138,19 @@
         const rx = x / rect.width;
         const ry = y / rect.height;
 
-        const marker = { id: markerIdCounter++, rx: rx, ry: ry };
+        const marker = {
+            id: markerIdCounter++,
+            rx: rx,
+            ry: ry,
+            delay: Number(DEFAULT_DELAY)
+        };
         markers.push(marker);
         redrawMarkers();
         redrawMarkerList();
         updatePositionsInput();
     });
 
+    // dragging
     document.addEventListener('mousemove', function (e) {
         if (!draggingMarker) return;
 
@@ -133,6 +172,7 @@
         draggingMarker = null;
     });
 
+    // initial draw
     redrawMarkers();
     redrawMarkerList();
     updatePositionsInput();

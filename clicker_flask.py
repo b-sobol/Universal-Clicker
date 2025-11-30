@@ -23,16 +23,19 @@ os.makedirs(PRESETS_DIR, exist_ok=True)
 SCREENSHOT_FILE = os.path.join(STATIC_DIR, "screen.png")
 
 
-def clicker(positions, click_delay, loop_delay):
-    """Background thread: performs clicks while `running` is True."""
+def clicker(positions, loop_delay):
+    """
+    Background thread: performs clicks while `running` is True.
+    positions = list of (x, y, delay_for_this_marker)
+    """
     global running
 
     while running:
-        for x, y in positions:
+        for x, y, delay in positions:
             if not running:
                 break
             pyautogui.click(x, y)
-            time.sleep(click_delay)
+            time.sleep(delay)
         time.sleep(loop_delay)
 
 
@@ -48,7 +51,7 @@ def index():
 
     message = ""
     has_screenshot = os.path.exists(SCREENSHOT_FILE)
-    click_delay = "0.5"
+    click_delay = "0.5"  # default delay used when creating new markers
     loop_delay = "2"
     preset_name = ""
     initial_markers_json = "[]"
@@ -77,40 +80,50 @@ def index():
                     loop_delay_f = float(loop_delay)
                 except ValueError:
                     message = "Invalid number for delays."
-                else:
+                    click_delay_f = 0.5
+                    loop_delay_f = 2.0
+
+                try:
+                    markers = json.loads(positions_json)
+                except json.JSONDecodeError:
+                    markers = []
+
+                if not has_screenshot or not screen_info["width"] or not screen_info["height"]:
+                    message = "No screenshot info. Click 'Capture Screen' first."
+                    markers = []
+
+                positions = []
+                for m in markers:
                     try:
-                        markers = json.loads(positions_json)
-                    except json.JSONDecodeError:
-                        markers = []
+                        rx = float(m["rx"])
+                        ry = float(m["ry"])
+                    except (KeyError, ValueError, TypeError):
+                        continue
 
-                    if not has_screenshot or not screen_info["width"] or not screen_info["height"]:
-                        message = "No screenshot info. Click 'Capture Screen' first."
-                        markers = []
+                    # per-marker delay; fallback to global click_delay if missing
+                    try:
+                        delay_val = float(m.get("delay", click_delay_f))
+                        if delay_val < 0:
+                            delay_val = click_delay_f
+                    except Exception:
+                        delay_val = click_delay_f
 
-                    positions = []
-                    for m in markers:
-                        try:
-                            rx = float(m["rx"])
-                            ry = float(m["ry"])
-                        except (KeyError, ValueError, TypeError):
-                            continue
-                            # rx, ry are 0..1
-                        x = int(rx * screen_info["width"])
-                        y = int(ry * screen_info["height"])
-                        positions.append((x, y))
+                    x = int(rx * screen_info["width"])
+                    y = int(ry * screen_info["height"])
+                    positions.append((x, y, delay_val))
 
-                    if positions:
-                        running = True
-                        clicker_thread = threading.Thread(
-                            target=clicker,
-                            args=(positions, click_delay_f, loop_delay_f),
-                            daemon=True,
-                        )
-                        clicker_thread.start()
-                        message = f"Clicker started with {len(positions)} positions."
-                    else:
-                        if not message:
-                            message = "No valid markers/positions selected."
+                if positions:
+                    running = True
+                    clicker_thread = threading.Thread(
+                        target=clicker,
+                        args=(positions, loop_delay_f),
+                        daemon=True,
+                    )
+                    clicker_thread.start()
+                    message = f"Clicker started with {len(positions)} positions."
+                else:
+                    if not message:
+                        message = "No valid markers/positions selected."
 
                 initial_markers_json = positions_json
 
@@ -133,7 +146,12 @@ def index():
                     clean_markers = []
                     for m in markers:
                         try:
-                            clean_markers.append({"rx": float(m["rx"]), "ry": float(m["ry"])})
+                            rx = float(m["rx"])
+                            ry = float(m["ry"])
+                            delay_val = float(m.get("delay", click_delay))
+                            clean_markers.append(
+                                {"rx": rx, "ry": ry, "delay": delay_val}
+                            )
                         except Exception:
                             continue
                     with open(path, "w", encoding="utf-8") as f:
@@ -160,7 +178,12 @@ def index():
                         clean_markers = []
                         for m in markers:
                             try:
-                                clean_markers.append({"rx": float(m["rx"]), "ry": float(m["ry"])})
+                                rx = float(m["rx"])
+                                ry = float(m["ry"])
+                                delay_val = float(m.get("delay", click_delay))
+                                clean_markers.append(
+                                    {"rx": rx, "ry": ry, "delay": delay_val}
+                                )
                             except Exception:
                                 continue
                         initial_markers_json = json.dumps(clean_markers)
@@ -170,9 +193,10 @@ def index():
                         initial_markers_json = "[]"
 
         else:
+            # unknown action – just keep current markers
             initial_markers_json = positions_json
 
-    # GET or after handling POST
+    # GET or after POST processing
     screenshot_url = url_for("static", filename="screen.png") if has_screenshot else ""
 
     return render_template(
