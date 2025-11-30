@@ -9,9 +9,10 @@ services:
     environment:
       - DISPLAY=:0
     volumes:
-      - /tmp/.X11-unix:/tmp/.X11-unix   # give container access to host X
-      - ./presets:/app/presets          # persist presets
-      - ./static:/app/static            # optional: persist screenshots
+      - /tmp/.X11-unix:/tmp/.X11-unix           # X11 socket
+      - /home/sobolb/.Xauthority:/root/.  # host Xauthority -> container root
+      - ./presets:/app/presets                  # your presets
+      - ./static:/app/static                    # optional: screenshots
     ports:
       - "5000:5000"
     restart: unless-stopped
